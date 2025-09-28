@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>XYZ — Agenda e Linha do Tempo (Frontend)</title>
+  <style>
+    /* Reset + base */
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#94a3b8;--accent:#7c3aed;--success:#16a34a;--glass: rgba(255,255,255,0.04)}
+    *{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;color:#e6eef8;background:linear-gradient(180deg,#071025 0%, #071a2a 100%);-webkit-font-smoothing:antialiased}
+    a{color:inherit}
+
+    /* Layout */
+    .center-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:18px;box-shadow:0 6px 20px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+
+    /* Login */
+    .login{width:100%;max-width:420px}
+    h1{margin:0 0 10px;font-size:20px}
+    label{display:block;font-size:13px;color:var(--muted);margin-top:12px}
+    input[type=text],input[type=password]{width:100%;padding:10px;border-radius:8px;border:none;background:var(--glass);color:inherit;outline:none}
+    .btn{display:inline-block;padding:10px 14px;border-radius:10px;border:none;background:var(--accent);color:white;font-weight:600;cursor:pointer;margin-top:14px}
+    .small{font-size:13px;color:var(--muted);margin-top:8px}
+
+    /* App layout */
+    .app{display:grid;grid-template-columns:280px 1fr 360px;gap:18px;padding:18px;min-height:80vh}
+    .sidebar{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:16px;border-radius:12px}
+    .brand{font-weight:700;color:var(--accent);font-size:18px}
+    .nav{margin-top:14px}
+    .nav button{display:block;width:100%;text-align:left;padding:10px;border-radius:8px;border:none;background:transparent;color:var(--muted);cursor:pointer}
+    .nav button.active{background:rgba(124,58,237,0.08);color:var(--accent)}
+
+    .feed{padding:16px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.01));border-radius:12px}
+    .compose{display:flex;gap:10px;margin-bottom:12px}
+    textarea{width:100%;min-height:72px;padding:10px;border-radius:10px;border:none;background:var(--glass);color:inherit;resize:vertical}
+    .note{padding:12px;border-radius:10px;background:rgba(255,255,255,0.02);margin-bottom:10px;border-left:3px solid rgba(255,255,255,0.03)}
+    .note h4{margin:0 0 6px}
+    .meta{font-size:12px;color:var(--muted)}
+
+    .timeline{padding:16px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.01));}
+    .event{display:flex;gap:12px;align-items:flex-start;padding:10px;border-radius:8px;margin-bottom:10px}
+    .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);margin-top:6px}
+
+    /* responsive */
+    @media (max-width:1000px){.app{grid-template-columns:1fr;grid-auto-rows:min-content}.timeline{order:3}}
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN SCREEN -->
+  <main id="root">
+    <section id="loginScreen" class="center-screen">
+      <div class="card login" role="region" aria-labelledby="loginTitle">
+        <h1 id="loginTitle">XYZ — A sua agenda pessoal</h1>
+        <p class="small">Faça login com seu e-mail para acessar sua linha do tempo e adicionar novas anotações.</p>
+        <form id="loginForm">
+          <label for="email">E‑mail</label>
+          <input id="email" name="email" type="text" autocomplete="username" required />
+          <label for="password">Senha</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required />
+          <button class="btn" type="submit">Entrar</button>
+        </form>
+        <p class="small">Este demo armazena dados localmente no navegador. Substitua as chamadas JS por chamadas ao backend (Servlets) conforme necessário.</p>
+      </div>
+    </section>
+
+    <!-- APP -->
+    <section id="appScreen" style="display:none;">
+      <div class="app">
+        <aside class="sidebar card" aria-label="menu lateral">
+          <div class="brand">XYZ <span style="font-weight:400;color:var(--muted);font-size:13px">— Agenda & Timeline</span></div>
+          <div class="nav" role="navigation">
+            <button id="btnFeed" class="active">Feed</button>
+            <button id="btnTimeline">Linha do Tempo</button>
+            <button id="btnProfile">Perfil</button>
+            <button id="btnLogout" style="margin-top:14px;color:#ffb4b4">Sair</button>
+          </div>
+
+          <div style="margin-top:18px;font-size:13px;color:var(--muted)">Usuário: <span id="userEmail"></span></div>
+        </aside>
+
+        <section class="feed card" aria-live="polite">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <h2 style="margin:0">Feed</h2>
+            <div class="meta">Últimas anotações</div>
+          </div>
+
+          <div class="compose" aria-label="Nova anotação">
+            <textarea id="noteText" placeholder="Escreva uma nova anotação, compromisso ou lembrete..."></textarea>
+            <div style="display:flex;flex-direction:column">
+              <input id="noteDate" type="datetime-local" style="padding:8px;border-radius:8px;border:none;background:var(--glass);color:inherit;margin-bottom:8px" />
+              <button id="addNote" class="btn" style="padding:8px 10px">Adicionar</button>
+            </div>
+          </div>
+
+          <div id="notesList" aria-label="lista de anotações"></div>
+        </section>
+
+        <aside class="timeline card">
+          <h3 style="margin-top:0">Linha do Tempo</h3>
+          <div id="timelineList" aria-label="linha do tempo"></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* ===== Simple frontend for XYZ (HTML + CSS + JS) =====
+       - This mockup stores data in localStorage so you can test without backend.
+       - Replace localStorage calls with fetch() to your Servlets/JSP endpoints.
+       - Keep authentication on server in production.
+    */
+
+    const loginForm = document.getElementById('loginForm');
+    const loginScreen = document.getElementById('loginScreen');
+    const appScreen = document.getElementById('appScreen');
+    const userEmailSpan = document.getElementById('userEmail');
+
+    const notesKey = 'xyz_notes_v1';
+
+    function uid() { return 'n_'+Math.random().toString(36).slice(2,9); }
+
+    // Basic (insecure) authent: just requires non-empty email/password and stores in sessionStorage
+    loginForm.addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const pwd = document.getElementById('password').value.trim();
+      if(!email || !pwd){alert('Forneça e‑mail e senha');return}
+
+      // In real app replace with: fetch('/login', {method:'POST', body: JSON.stringify({email,pwd})})...
+      sessionStorage.setItem('xyz_user', JSON.stringify({email}));
+      showApp();
+    });
+
+    function showApp(){
+      const user = JSON.parse(sessionStorage.getItem('xyz_user')||'null');
+      if(!user) return showLogin();
+      userEmailSpan.textContent = user.email;
+      loginScreen.style.display = 'none';
+      appScreen.style.display = 'block';
+      renderNotes();
+      renderTimeline();
+    }
+
+    function showLogin(){
+      sessionStorage.removeItem('xyz_user');
+      loginScreen.style.display = 'flex';
+      appScreen.style.display = 'none';
+    }
+
+    document.getElementById('btnLogout').addEventListener('click', ()=>{ showLogin(); });
+
+    // notes management
+    function loadNotes(){
+      try{ return JSON.parse(localStorage.getItem(notesKey)||'[]'); }catch(e){return []}
+    }
+    function saveNotes(notes){ localStorage.setItem(notesKey, JSON.stringify(notes)); }
+
+    function renderNotes(){
+      const container = document.getElementById('notesList');
+      container.innerHTML = '';
+      const notes = loadNotes().sort((a,b)=> new Date(b.date) - new Date(a.date));
+      if(notes.length===0){ container.innerHTML = '<div class="small meta">Nenhuma anotação ainda. Adicione uma agora!</div>'; return }
+      for(const n of notes){
+        const el = document.createElement('article'); el.className='note';
+        el.innerHTML = `<h4>${escapeHtml(n.text)}</h4><div class="meta">${new Date(n.date).toLocaleString()} • <button data-id="${n.id}" style="background:none;border:none;color:var(--muted);cursor:pointer">Excluir</button></div>`;
+        container.appendChild(el);
+      }
+      // attach delete handlers
+      container.querySelectorAll('button[data-id]').forEach(btn=>btn.addEventListener('click', (e)=>{
+        const id = e.currentTarget.dataset.id; deleteNote(id);
+      }));
+    }
+
+    function renderTimeline(){
+      const t = document.getElementById('timelineList');
+      t.innerHTML='';
+      const notes = loadNotes().sort((a,b)=> new Date(a.date) - new Date(b.date));
+      if(notes.length===0){ t.innerHTML = '<div class="small meta">Linha do tempo vazia — adicione seu primeiro evento.</div>'; return }
+      for(const n of notes){
+        const ev = document.createElement('div'); ev.className='event';
+        ev.innerHTML = `<div class="dot" aria-hidden="true"></div><div><strong>${escapeHtml(n.text)}</strong><div class="meta">${new Date(n.date).toLocaleString()}</div></div>`;
+        t.appendChild(ev);
+      }
+    }
+
+    document.getElementById('addNote').addEventListener('click', ()=>{
+      const text = document.getElementById('noteText').value.trim();
+      const dateVal = document.getElementById('noteDate').value;
+      if(!text){ alert('Escreva algo para a anotação.'); return }
+      const date = dateVal ? new Date(dateVal).toISOString() : new Date().toISOString();
+      const notes = loadNotes();
+      const newNote = { id: uid(), text, date };
+
+      // In production: send to server, e.g. fetch('/api/notes', {method:'POST', body: JSON.stringify(newNote)})
+      notes.push(newNote);
+      saveNotes(notes);
+
+      document.getElementById('noteText').value=''; document.getElementById('noteDate').value='';
+      renderNotes(); renderTimeline();
+    });
+
+    function deleteNote(id){
+      if(!confirm('Excluir esta anotação?')) return;
+      let notes = loadNotes(); notes = notes.filter(n=>n.id!==id); saveNotes(notes);
+      renderNotes(); renderTimeline();
+    }
+
+    // tiny util to avoid XSS in this demo
+    function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+    // navigation
+    document.getElementById('btnFeed').addEventListener('click', ()=>{ document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active')); document.getElementById('btnFeed').classList.add('active'); });
+    document.getElementById('btnTimeline').addEventListener('click', ()=>{ document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active')); document.getElementById('btnTimeline').classList.add('active'); });
+    document.getElementById('btnProfile').addEventListener('click', ()=>{ alert('Página de perfil — placeholder.'); });
+
+    // on load: check session
+    (function(){ if(sessionStorage.getItem('xyz_user')) showApp(); else showLogin(); })();
+
+  </script>
+</body>
+</html>
